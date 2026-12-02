@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>THANK YOU Mr.Abdelrahman — Glyph Lottery Tribute</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #06060a;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: 'Arial Black', Impact, Arial, sans-serif;
+    cursor: pointer;
+    user-select: none;
+  }
+  canvas {
+    width: 100vw;
+    height: 100vh;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Appreciation headlines that spin like slot reels and lock into place
+const MESSAGES = [
+  "THANK YOU MR. ABDELRAHMAN",
+  "THE BEST TEACHER EVER",
+  "YOU INSPIRE US EVERY DAY",
+  "TRUE LEADER AND MENTOR",
+  "RESPECT AND APPRECIATION",
+  "THANK YOU FOR EVERYTHING"
+];
+const SUBTITLE = "M A D E   B Y   O M A R";
+const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@$%&*";
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+let W = canvas.width = 1280;
+let H = canvas.height = 720;
+const FLOOR_Y = Math.floor(H * 0.72);
+
+// Double-click or double-tap anywhere on the smartboard to toggle Fullscreen
+document.body.addEventListener("dblclick", () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+// Floating crimson embers
+const embers = Array.from({ length: 55 }, () => ({
+  x: Math.random() * W,
+  y: Math.random() * FLOOR_Y,
+  spd: 0.35 + Math.random() * 0.85,
+  r: 1.4 + Math.random() * 1.8,
+  phase: Math.random() * Math.PI * 2
+}));
+
+// Reel state per character
+let msgIdx = 0;
+let reels = [];
+let stateTimer = 0;
+let phase = "SPINNING"; // "SPINNING" -> "HOLDING"
+let t = 0;
+
+function initMessage(index) {
+  const text = MESSAGES[index];
+  reels = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    // Stagger lock times left-to-right like a real slot-machine lottery
+    const lockDuration = 48 + i * 5.5 + Math.random() * 8;
+    reels.push({
+      target: ch,
+      isSpace: ch === " ",
+      offset: Math.random() * 100,
+      speed: 24 + Math.random() * 10,
+      lockTime: lockDuration,
+      locked: ch === " ",
+      bounce: 0,
+      currentGlyph: GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
+    });
+  }
+  stateTimer = 0;
+  phase = "SPINNING";
+}
+
+initMessage(0);
+
+function drawScene() {
+  // 1. Deep Obsidian Background + Radial Crimson Spotlight
+  ctx.fillStyle = "#06060a";
+  ctx.fillRect(0, 0, W, FLOOR_Y);
+
+  const grad = ctx.createRadialGradient(W / 2, H * 0.43, 20, W / 2, H * 0.43, 490);
+  grad.addColorStop(0, "rgba(88, 12, 26, 0.52)");
+  grad.addColorStop(1, "rgba(6, 6, 10, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, FLOOR_Y);
+
+  // 2. Polished Obsidian Floor
+  const floorGrad = ctx.createLinearGradient(0, FLOOR_Y, 0, H);
+  floorGrad.addColorStop(0, "#1c0b12");
+  floorGrad.addColorStop(1, "#07060b");
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+
+  // Horizon Line
+  ctx.strokeStyle = "#8c0f23";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(80, FLOOR_Y);
+  ctx.lineTo(W - 80, FLOOR_Y);
+  ctx.stroke();
+
+  // 3. Drifting Crimson Embers
+  for (const e of embers) {
+    e.y -= e.spd;
+    e.x += Math.sin(t * 1.0 + e.phase) * 0.35;
+    if (e.y < 10) {
+      e.y = FLOOR_Y - 5;
+      e.x = Math.random() * W;
+    }
+    const pulse = Math.floor(130 + 110 * Math.sin(t * 2.2 + e.phase));
+    ctx.fillStyle = `rgb(${pulse}, 18, 38)`;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 4. Glyph Lottery Slot Reels Layout
+  const len = reels.length;
+  const maxTotalW = W - 140;
+  const cellW = Math.min(48, Math.floor(maxTotalW / len));
+  const cellH = Math.floor(cellW * 1.55);
+  const gap = Math.max(3, Math.floor(cellW * 0.1));
+  const totalW = len * cellW + (len - 1) * gap;
+  const startX = (W - totalW) / 2;
+  const centerY = H * 0.43;
+  const fontSize = Math.floor(cellW * 0.86);
+
+  ctx.font = `900 ${fontSize}px 'Arial Black', Impact, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  let allLocked = true;
+
+  for (let i = 0; i < len; i++) {
+    const r = reels[i];
+    if (r.isSpace) continue;
+
+    const x = startX + i * (cellW + gap);
+    const y = centerY - cellH / 2;
+
+    // Update reel physics
+    if (!r.locked) {
+      allLocked = false;
+      stateTimer += 1 / len;
+      const remaining = r.lockTime - stateTimer;
+
+      if (remaining <= 0) {
+        r.locked = true;
+        r.offset = 0;
+        r.bounce = -14; // Mechanical slot-lock snap bounce!
+      } else {
+        // Decelerate smoothly right before locking
+        const slowFactor = remaining < 18 ? Math.max(0.25, remaining / 18) : 1.0;
+        r.offset += r.speed * slowFactor;
+        if (r.offset >= cellH) {
+          r.offset %= cellH;
+          r.currentGlyph = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }
+      }
+    } else if (Math.abs(r.bounce) > 0.1) {
+      // Spring settle animation when character locks in
+      r.bounce *= 0.72;
+    } else {
+      r.bounce = 0;
+    }
+
+    // Draw Sleek Dark Slot Window Box
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, cellW, cellH, 6);
+    ctx.fillStyle = r.locked ? "rgba(22, 10, 16, 0.85)" : "rgba(14, 14, 20, 0.75)";
+    ctx.fill();
+
+    // Glowing Crimson Border on Locked Letters
+    ctx.strokeStyle = r.locked ? "rgba(225, 25, 60, 0.85)" : "rgba(90, 25, 38, 0.4)";
+    ctx.lineWidth = r.locked ? 1.8 : 1;
+    ctx.stroke();
+    ctx.clip(); // Clip spinning letters strictly inside the slot reel window!
+
+    if (r.locked) {
+      // Locked Chrome-White 3D Shadow + Sharp Letter
+      const drawY = centerY + r.bounce;
+
+      // Subtle crimson 3D drop extrusion
+      ctx.fillStyle = "#9e112b";
+      ctx.fillText(r.target, x + cellW / 2 + 2, drawY + 3);
+
+      // Gleaming chrome-white front letter
+      const sheen = ctx.createLinearGradient(0, y, 0, y + cellH);
+      sheen.addColorStop(0, "#ffffff");
+      sheen.addColorStop(0.55, "#e6eaf2");
+      sheen.addColorStop(1, "#b4bccb");
+      ctx.fillStyle = sheen;
+      ctx.fillText(r.target, x + cellW / 2, drawY);
+    } else {
+      // High-Speed Vertical Motion-Blur Reel Spin!
+      const speedRatio = Math.min(1, r.speed / 28);
+      const nextGlyph = GLYPHS[(GLYPHS.indexOf(r.currentGlyph) + 1) % GLYPHS.length];
+
+      // Vertical motion-blur streaks
+      ctx.filter = `blur(${Math.ceil(speedRatio * 4)}px)`;
+      ctx.fillStyle = "rgba(235, 35, 70, 0.55)";
+
+      const y1 = centerY - cellH + r.offset;
+      const y2 = centerY + r.offset;
+      const y3 = centerY + cellH + r.offset;
+
+      ctx.fillText(nextGlyph, x + cellW / 2, y1);
+      ctx.fillStyle = "rgba(245, 245, 255, 0.85)";
+      ctx.fillText(r.currentGlyph, x + cellW / 2, y2);
+      ctx.fillStyle = "rgba(235, 35, 70, 0.55)";
+      ctx.fillText(nextGlyph, x + cellW / 2, y3);
+      ctx.filter = "none";
+    }
+
+    // Inner top & bottom slot shadow gradient for realistic cylinder depth
+    const innerShade = ctx.createLinearGradient(0, y, 0, y + cellH);
+    innerShade.addColorStop(0, "rgba(0, 0, 0, 0.65)");
+    innerShade.addColorStop(0.22, "rgba(0, 0, 0, 0)");
+    innerShade.addColorStop(0.78, "rgba(0, 0, 0, 0)");
+    innerShade.addColorStop(1, "rgba(0, 0, 0, 0.65)");
+    ctx.fillStyle = innerShade;
+    ctx.fillRect(x, y, cellW, cellH);
+
+    ctx.restore();
+  }
+
+  // 5. Subtle Floor Glow Reflection Under the Reels
+  const refGrad = ctx.createRadialGradient(W / 2, FLOOR_Y + 12, 10, W / 2, FLOOR_Y + 12, totalW * 0.55);
+  refGrad.addColorStop(0, allLocked ? "rgba(220, 25, 60, 0.25)" : "rgba(150, 18, 42, 0.14)");
+  refGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = refGrad;
+  ctx.fillRect(startX, FLOOR_Y, totalW, 90);
+
+  // 6. Handle Holding Timer -> Advance to Next Appreciation Message
+  if (allLocked) {
+    if (phase === "SPINNING") {
+      phase = "HOLDING";
+      stateTimer = 0;
+    }
+    stateTimer += 1;
+    // Hold each completed headline for ~3.2 seconds (195 frames at 60fps) so everyone can read it
+    if (stateTimer > 195) {
+      msgIdx = (msgIdx + 1) % MESSAGES.length;
+      initMessage(msgIdx);
+    }
+  }
+
+  // 7. Progress Dots & Subtitle Footer
+  const dotSpacing = 18;
+  const startDotX = W / 2 - ((MESSAGES.length - 1) * dotSpacing) / 2;
+  for (let m = 0; m < MESSAGES.length; m++) {
+    ctx.fillStyle = m === msgIdx ? "#e6193c" : "#3a1620";
+    ctx.beginPath();
+    ctx.arc(startDotX + m * dotSpacing, H - 84, m === msgIdx ? 4.5 : 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = "#961228";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 220, H - 68);
+  ctx.lineTo(W / 2 + 220, H - 68);
+  ctx.stroke();
+
+  ctx.fillStyle = "#d2d7e1";
+  ctx.font = "bold 22px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(SUBTITLE, W / 2, H - 40);
+
+  t += 0.03;
+  requestAnimationFrame(drawScene);
+}
+
+requestAnimationFrame(drawScene);
+</script>
+</body>
+</html>
